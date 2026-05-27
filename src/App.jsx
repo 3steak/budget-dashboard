@@ -18,17 +18,33 @@ import {
 import { loadBudgetStore, saveBudgetStore } from './services/storage.js';
 
 export default function App() {
-  const [store, setStore] = useState(() => loadBudgetStore());
+  const [store, setStore] = useState(null);
   const [monthMessage, setMonthMessage] = useState('');
   const [selectedExpenseToEdit, setSelectedExpenseToEdit] = useState(null);
   const [activeTab, setActiveTab] = useState('salary');
   const [theme, setTheme] = useState(() => localStorage.getItem('budget-theme') || 'light');
 
-  const currentBudget = store.months[store.selectedMonth] || createMonthBudget(store.selectedMonth);
-  const dashboard = useMemo(() => calculateDashboard(currentBudget), [currentBudget]);
+  const currentBudget = store ? store.months[store.selectedMonth] || createMonthBudget(store.selectedMonth) : null;
+  const dashboard = useMemo(() => (currentBudget ? calculateDashboard(currentBudget) : null), [currentBudget]);
 
   useEffect(() => {
-    saveBudgetStore(store);
+    let isMounted = true;
+
+    loadBudgetStore().then((loadedStore) => {
+      if (isMounted) {
+        setStore(loadedStore);
+      }
+    });
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (store) {
+      saveBudgetStore(store);
+    }
   }, [store]);
 
   useEffect(() => {
@@ -45,6 +61,16 @@ export default function App() {
         [previousStore.selectedMonth]: nextBudget,
       },
     }));
+  }
+
+  if (!store || !currentBudget || !dashboard) {
+    return (
+      <main className="app-shell">
+        <section className="panel">
+          <p>Chargement du budget...</p>
+        </section>
+      </main>
+    );
   }
 
   function handleAddExpense(expense) {

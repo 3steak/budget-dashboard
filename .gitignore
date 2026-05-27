@@ -4,3 +4,4 @@ dist-electron
 .vscode
 .DS_Store
 .env
+data/budget-store.json

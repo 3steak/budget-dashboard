@@ -1,3 +1,4 @@
+import { createDefaultStore } from '../data/defaultStore.js';
 import { createMonthBudget, getCurrentMonthKey } from './budgetEngine.js';
 
 const STORAGE_KEY = 'personal-budget-v1';
@@ -15,9 +16,12 @@ function writeStore(store) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
 }
 
-export function loadBudgetStore() {
+function normalizeStore(stored) {
   const currentMonth = getCurrentMonthKey();
-  const stored = readStore();
+
+  if (!stored?.months) {
+    return createDefaultStore();
+  }
 
   if (stored?.months) {
     const months = Object.fromEntries(
@@ -32,16 +36,23 @@ export function loadBudgetStore() {
       },
     };
   }
-
-  return {
-    selectedMonth: currentMonth,
-    months: {
-      [currentMonth]: createMonthBudget(currentMonth),
-    },
-  };
 }
 
-export function saveBudgetStore(store) {
+export async function loadBudgetStore() {
+  if (window.budgetApi?.loadBudgetStore) {
+    const stored = await window.budgetApi.loadBudgetStore();
+    return normalizeStore(stored);
+  }
+
+  return normalizeStore(readStore());
+}
+
+export async function saveBudgetStore(store) {
+  if (window.budgetApi?.saveBudgetStore) {
+    await window.budgetApi.saveBudgetStore(store);
+    return;
+  }
+
   writeStore(store);
 }
 
