@@ -5,3 +5,6 @@ dist-electron
 .DS_Store
 .env
 data/budget-store.json
+release
+*.exe
+!assets/icon.ico
