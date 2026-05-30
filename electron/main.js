@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -60,6 +60,64 @@ async function saveBudgetStoreToFile(store) {
   }
 }
 
+async function exportBudgetStoreToFile() {
+  try {
+    const store = await loadBudgetStoreFromFile();
+    const { canceled, filePath } = await dialog.showSaveDialog({
+      defaultPath: 'budget-dashboard-backup.json',
+      filters: [{ name: 'Fichier JSON', extensions: ['json'] }],
+    });
+
+    if (canceled || !filePath) {
+      return { ok: false, cancelled: true };
+    }
+
+    await fs.writeFile(filePath, JSON.stringify(store, null, 2), 'utf8');
+    return { ok: true, filePath };
+  } catch (error) {
+    console.error('Unable to export budget store:', error);
+    return { ok: false, error: error.message };
+  }
+}
+
+async function importBudgetStoreFromFile() {
+  try {
+    const { canceled, filePaths } = await dialog.showOpenDialog({
+      properties: ['openFile'],
+      filters: [{ name: 'Fichier JSON', extensions: ['json'] }],
+    });
+
+    if (canceled || filePaths.length === 0) {
+      return { ok: false, cancelled: true };
+    }
+
+    const content = await fs.readFile(filePaths[0], 'utf8');
+    const store = JSON.parse(content);
+
+    if (!isValidBudgetStore(store)) {
+      return { ok: false, error: 'Fichier de sauvegarde invalide.' };
+    }
+
+    const result = await saveBudgetStoreToFile(store);
+    return result.ok ? { ok: true } : result;
+  } catch (error) {
+    console.error('Unable to import budget store:', error);
+    return { ok: false, error: 'Fichier de sauvegarde invalide.' };
+  }
+}
+
+function isValidBudgetStore(store) {
+  return Boolean(
+    store
+      && typeof store === 'object'
+      && !Array.isArray(store)
+      && typeof store.selectedMonth === 'string'
+      && store.months
+      && typeof store.months === 'object'
+      && !Array.isArray(store.months),
+  );
+}
+
 function createWindow() {
   const mainWindow = new BrowserWindow({
     width: 1400,
@@ -82,6 +140,8 @@ function createWindow() {
 
 ipcMain.handle('budget-store:load', loadBudgetStoreFromFile);
 ipcMain.handle('budget-store:save', (_, store) => saveBudgetStoreToFile(store));
+ipcMain.handle('budget-store:export', exportBudgetStoreToFile);
+ipcMain.handle('budget-store:import', importBudgetStoreFromFile);
 
 app.whenReady().then(() => {
   createWindow();

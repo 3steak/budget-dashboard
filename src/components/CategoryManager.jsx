@@ -1,4 +1,4 @@
-import { Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Download, Pencil, Plus, Trash2, Upload, X } from 'lucide-react';
 import { useState } from 'react';
 
 const emptyForm = {
@@ -43,7 +43,15 @@ const categoryGroups = [
   },
 ];
 
-export default function CategoryManager({ categories, onAddCategory, onUpdateCategory, onDeleteCategory }) {
+export default function CategoryManager({
+  categories,
+  onAddCategory,
+  onUpdateCategory,
+  onDeleteCategory,
+  dataMessage,
+  onExportBudget,
+  onImportBudget,
+}) {
   const [form, setForm] = useState(emptyForm);
   const [editingId, setEditingId] = useState(null);
   const [error, setError] = useState('');
@@ -217,6 +225,24 @@ export default function CategoryManager({ categories, onAddCategory, onUpdateCat
           ) : null}
         </div>
       </form>
+
+      <section className="data-management">
+        <div>
+          <h3>Données</h3>
+          <p>Sauvegarder ou restaurer les données du budget.</p>
+        </div>
+        <div className="data-actions">
+          <button type="button" className="secondary-button" onClick={onExportBudget}>
+            <Download size={17} aria-hidden="true" />
+            Exporter JSON
+          </button>
+          <button type="button" className="secondary-button" onClick={onImportBudget}>
+            <Upload size={17} aria-hidden="true" />
+            Importer JSON
+          </button>
+        </div>
+        {dataMessage ? <p className="data-message">{dataMessage}</p> : null}
+      </section>
     </section>
   );
 }

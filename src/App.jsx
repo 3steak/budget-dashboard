@@ -15,7 +15,7 @@ import {
   updateExpense,
   updateSalary,
 } from './services/budgetEngine.js';
-import { loadBudgetStore, saveBudgetStore } from './services/storage.js';
+import { exportBudgetStore, importBudgetStore, loadBudgetStore, saveBudgetStore } from './services/storage.js';
 
 export default function App() {
   const [store, setStore] = useState(null);
@@ -23,6 +23,7 @@ export default function App() {
   const [selectedExpenseToEdit, setSelectedExpenseToEdit] = useState(null);
   const [activeTab, setActiveTab] = useState('salary');
   const [theme, setTheme] = useState(() => localStorage.getItem('budget-theme') || 'light');
+  const [dataMessage, setDataMessage] = useState('');
 
   const currentBudget = store ? store.months[store.selectedMonth] || createMonthBudget(store.selectedMonth) : null;
   const dashboard = useMemo(() => (currentBudget ? calculateDashboard(currentBudget) : null), [currentBudget]);
@@ -141,6 +142,29 @@ export default function App() {
     });
   }
 
+  async function handleExportBudget() {
+    setDataMessage('');
+    const result = await exportBudgetStore();
+
+    if (result.ok) {
+      setDataMessage('Export terminé.');
+    } else if (!result.cancelled) {
+      setDataMessage(result.error || 'Impossible d’exporter les données.');
+    }
+  }
+
+  async function handleImportBudget() {
+    setDataMessage('');
+    const result = await importBudgetStore();
+
+    if (result.ok) {
+      setStore(await loadBudgetStore());
+      setDataMessage('Import terminé.');
+    } else if (!result.cancelled) {
+      setDataMessage(result.error || 'Impossible d’importer les données.');
+    }
+  }
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -208,6 +232,9 @@ export default function App() {
             onAddCategory={(categoryData) => updateCurrentMonth(addCategory(currentBudget, categoryData))}
             onUpdateCategory={(categoryId, updates) => updateCurrentMonth(updateCategory(currentBudget, categoryId, updates))}
             onDeleteCategory={(categoryId) => updateCurrentMonth(deleteCategory(currentBudget, categoryId))}
+            dataMessage={dataMessage}
+            onExportBudget={handleExportBudget}
+            onImportBudget={handleImportBudget}
           />
         </aside>
         <Dashboard

@@ -22,6 +22,9 @@ export default function ControlTabs({
   onAddCategory,
   onUpdateCategory,
   onDeleteCategory,
+  dataMessage,
+  onExportBudget,
+  onImportBudget,
 }) {
   return (
     <section className="control-tabs">
@@ -57,6 +60,9 @@ export default function ControlTabs({
             onAddCategory={onAddCategory}
             onUpdateCategory={onUpdateCategory}
             onDeleteCategory={onDeleteCategory}
+            dataMessage={dataMessage}
+            onExportBudget={onExportBudget}
+            onImportBudget={onImportBudget}
           />
         ) : null}
       </div>
