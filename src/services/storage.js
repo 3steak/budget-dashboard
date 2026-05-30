@@ -58,14 +58,19 @@ export async function saveBudgetStore(store) {
 
 function sanitizeMonthBudget(monthBudget) {
   const categories = (monthBudget.categories || []).map((category) => {
+    const sanitizedCategory = {
+      ...category,
+      name: fixMojibakeText(category.name),
+    };
+
     if (category.id === 'savings' && category.type === 'percentage') {
       return {
-        ...category,
+        ...sanitizedCategory,
         type: 'reserve',
       };
     }
 
-    return category;
+    return sanitizedCategory;
   });
   const envelopeIds = new Set(
     categories
@@ -76,6 +81,31 @@ function sanitizeMonthBudget(monthBudget) {
   return {
     ...monthBudget,
     categories,
-    recurringExpenses: (monthBudget.recurringExpenses || []).filter((recurringExpense) => envelopeIds.has(recurringExpense.categoryId)),
+    expenses: (monthBudget.expenses || []).map((expense) => ({
+      ...expense,
+      note: fixMojibakeText(expense.note),
+    })),
+    recurringExpenses: (monthBudget.recurringExpenses || [])
+      .filter((recurringExpense) => envelopeIds.has(recurringExpense.categoryId))
+      .map((recurringExpense) => ({
+        ...recurringExpense,
+        name: fixMojibakeText(recurringExpense.name),
+      })),
   };
+}
+
+export function fixMojibakeText(value) {
+  if (typeof value !== 'string') {
+    return value;
+  }
+
+  return value
+    .replaceAll('Ã©', 'é')
+    .replaceAll('Ã¨', 'è')
+    .replaceAll('Ãª', 'ê')
+    .replaceAll('Ã ', 'à')
+    .replaceAll('Ã‰', 'É')
+    .replaceAll('Ã§', 'ç')
+    .replaceAll('Ã´', 'ô')
+    .replaceAll('Ã»', 'û');
 }
